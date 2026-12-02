@@ -119,6 +119,35 @@ There is [a simple connectivity check script](check_network_connectivity.sh) whi
 If incoming and outgoing IPs are the same for all nodes, you can use the same ips file as for setting the ip tables rules. Otherwise make sure to allow incoming connections from outgoing IPs and check reachability of your outgoing to their incoming IPs. :wink:
 
 
+## Zombie process diagnostics
+
+Run [check_zombie_processes.sh](./check_zombie_processes.sh) on the Linux Docker host:
+
+```bash
+bash check_zombie_processes.sh
+```
+
+The read-only report lists each zombie's PID, parent PID, parent application, and
+Docker container ID/name when identifiable from its cgroup. Both systemd and
+cgroupfs Docker paths are supported. It does not kill processes or restart containers.
+The scan is a snapshot; processes can exit while it runs.
+
+For rootless Docker, run as the user who owns the daemon (for example,
+`container-runner`), with the correct Docker context. If container-name lookup
+fails, the report still includes the container ID and the Docker error.
+Restricted `/proc` permissions may require elevated access, but running the whole
+script with `sudo` can select a different Docker daemon.
+
+Exit status is `0` for a complete scan, whether or not zombies exist, `1` for
+incomplete diagnostics, and `2` for invalid arguments.
+
+Docker's `init: true` reaps orphaned children, not zombies whose original parent
+is still alive. Indy Plenum 1.13.1's log-compression handler can leave a completed
+compression child as a zombie until the next log rotation. A small stable count
+alone does not establish process-table exhaustion. If restarting nodes to clear
+zombies, restart only the identified containers, one at a time, and wait for each
+node to recover.
+
 ## Logging Configuration
 
 Loggin can be configured through the variables in [indy_config.py](./etc_indy/indy_config.py):
